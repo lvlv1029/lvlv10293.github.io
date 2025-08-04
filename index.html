@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>近代河南经济转型中的土地问题</title>
+    <!-- 引入Leaflet地图库 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin: 0;
+        }
+        .header p {
+            color: #555;
+            margin: 10px 0 0 0;
+            font-size: 16px;
+        }
+        .map-container {
+            width: 100%;
+            height: 700px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .legend {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.15);
+            z-index: 1000;
+            width: 200px;
+        }
+        .legend h3 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            color: #333;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            border-radius: 3px;
+        }
+        .data-overview {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 6px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 320px;
+        }
+        .data-overview h3 {
+            margin: 0 0 10px 0;
+            color: #c0392b;
+            font-size: 16px;
+        }
+        .data-overview p {
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .data-overview strong {
+            color: #c0392b;
+        }
+        /* 弹窗样式优化 */
+        .leaflet-popup-content-wrapper {
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .leaflet-popup-content {
+            width: 280px !important;
+            margin: 12px 15px;
+        }
+        .popup-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 16px;
+        }
+        .popup-data {
+            color: #333;
+            margin: 6px 0;
+            font-size: 14px;
+        }
+        .popup-data strong {
+            color: #c0392b;
+        }
+        /* 移除图标周围的白色方块 */
+        .custom-marker {
+            line-height: 1;
+            overflow: hidden;
+        }
+        .leaflet-marker-icon, .leaflet-marker-shadow {
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>近代河南经济转型中的土地分配不公与农村破产</h1>
+            <p>工业发展与农业脱节、土地兼并与社会动荡的空间格局</p>
+        </div>
+        <div id="map" class="map-container"></div>
+        
+        <!-- 地图图例 -->
+        <div class="legend">
+            <h3>地图图例</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #3498db; opacity: 0.6;"></div>
+                <span>近代工业分布区</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #95a5a6; opacity: 0.5;"></div>
+                <span>农村破产区</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #e74c3c; opacity: 0.8;"></div>
+                <span>土地兼并严重区</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #f39c12; opacity: 0.7;"></div>
+                <span>饥荒爆发点</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #1abc9c;"></div>
+                <span>铁路线</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #2ecc71; opacity: 0.3;"></div>
+                <span>棉花种植区</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, #95a5a6, #3498db);"></div>
+                <span>农民迁徙路线</span>
+            </div>
+        </div>
+        
+        <!-- 核心数据概览 -->
+        <div class="data-overview">
+            <h3>土地问题核心数据</h3>
+            <p><strong>工业与农业脱节</strong>：郑州纺织厂使用本地棉花却不投资农业；开封面粉厂30%原料为进口洋麦</p>
+            <p><strong>土地兼并</strong>：豫南南阳盆地"一户占地千亩"的地主占比达15%，无地佃农超过60%</p>
+            <p><strong>恶性循环</strong>：土地集中→粮食短缺→农村破产→社会动荡，形成无法打破的怪圈</p>
+        </div>
+    </div>
+
+    <script>
+        // 初始化地图（河南中心坐标：北纬33.86°，东经113.53°，缩放级别7）
+        const map = L.map('map').setView([33.86, 113.53], 7);
+        
+        // 添加天地图底图（矢量图层）
+        const tiandituKey = "22e276b9e7196d0eb1eaefe6d4fb9d27"; // 天地图官方密钥
+        const baseLayer = L.tileLayer(
+            `http://t0.tianditu.gov.cn/vec_w/wmts?service=wmts&request=GetTile&version=1.0.0&LAYER=vec&tileMatrixSet=w&TileMatrix={z}&TileRow={y}&TileCol={x}&style=default&format=tiles&tk=${tiandituKey}`,
+            {
+                attribution: '© 天地图 数据来源 © 历史文献整理',
+                maxZoom: 12,
+                minZoom: 6
+            }
+        ).addTo(map);
+        
+        // 添加天地图地名注记层
+        const labelLayer = L.tileLayer(
+            `http://t0.tianditu.gov.cn/cva_w/wmts?service=wmts&request=GetTile&version=1.0.0&LAYER=cva&tileMatrixSet=w&TileMatrix={z}&TileRow={y}&TileCol={x}&style=default&format=tiles&tk=${tiandituKey}`,
+            {
+                maxZoom: 12,
+                minZoom: 6
+            }
+        ).addTo(map);
+
+        // 1. 近代工业分布区图层（蓝色系，扩大面积）
+        const industrialAreas = {
+            zhengzhou: L.circle([34.75, 113.65], {
+                radius: 18000, // 18公里范围
+                color: '#2980b9',
+                weight: 2,
+                fillColor: '#3498db',
+                fillOpacity: 0.6
+            }).bindPopup(`
+                <div class="popup-title">郑州近代工业区</div>
+                <div class="popup-data"><strong>核心企业：</strong>郑州纺织厂</div>
+                <div class="popup-data"><strong>特点：</strong>使用豫北棉花生产洋布，却未投资粮田水利设施</div>
+                <div class="popup-data"><strong>与农业关系：</strong>仅掠夺性利用本地资源，未反哺农业发展</div>
+            `),
+            kaifeng: L.circle([34.79, 114.35], {
+                radius: 15000, // 15公里范围
+                color: '#2980b9',
+                weight: 2,
+                fillColor: '#3498db',
+                fillOpacity: 0.6
+            }).bindPopup(`
+                <div class="popup-title">开封近代工业区</div>
+                <div class="popup-data"><strong>核心企业：</strong>开封面粉厂</div>
+                <div class="popup-data"><strong>特点：</strong>加工的小麦中30%来自进口洋麦</div>
+                <div class="popup-data"><strong>与农业关系：</strong>本土粮农未能从面粉加工中受益</div>
+            `),
+            luoyang: L.circle([34.6, 112.4], {
+                radius: 12000, // 12公里范围
+                color: '#2980b9',
+                weight: 2,
+                fillColor: '#3498db',
+                fillOpacity: 0.6
+            }).bindPopup(`
+                <div class="popup-title">洛阳近代工业区</div>
+                <div class="popup-data"><strong>核心企业：</strong>小型机械加工厂、纺织作坊</div>
+                <div class="popup-data"><strong>特点：</strong>规模较小，主要服务于军事需求</div>
+            `)
+        };
+        
+        // 添加工业区到地图
+        for (let key in industrialAreas) {
+            industrialAreas[key].addTo(map);
+        }
+        
+        // 工业标记点（蓝色系，无白色方块）
+        const industrialMarkers = [
+            { coords: [34.75, 113.65], name: "郑州纺织厂", icon: "🏭" },
+            { coords: [34.79, 114.35], name: "开封面粉厂", icon: "🌾" },
+            { coords: [34.6, 112.4], name: "洛阳机械厂", icon: "🔧" }
+        ];
+        industrialMarkers.forEach(marker => {
+            const customIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background:#3498db;color:white;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;margin:0;padding:0;">${marker.icon}</div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12],
+                popupAnchor: [0, -12]
+            });
+            
+            L.marker(marker.coords, { icon: customIcon })
+              .bindPopup(`<strong>${marker.name}</strong>`)
+              .addTo(map);
+        });
+
+        // 2. 农村破产区图层
+        const ruralBankruptcyArea = L.polygon([
+            [33.0, 112.5], [33.5, 113.0], [33.8, 114.0], [33.2, 114.8],
+            [32.5, 114.5], [32.2, 113.8], [32.7, 112.8]
+        ], {
+            color: '#7f8c8d',
+            weight: 2,
+            fill: true,
+            fillColor: '#95a5a6',
+            fillOpacity: 0.5
+        }).bindPopup(`
+            <div class="popup-title">豫南农村破产核心区</div>
+            <div class="popup-data"><strong>主要区域：</strong>南阳盆地、驻马店周边</div>
+            <div class="popup-data"><strong>破产表现：</strong>无地佃农比例高达60%以上</div>
+            <div class="popup-data"><strong>农民出路：</strong>涌入城市成为苦力或灾年沦为流民</div>
+        `).addTo(map);
+
+        // 3. 土地兼并严重区图层
+        const landConcentrationArea = L.polygon([
+            [33.2, 112.2], [33.8, 112.5], [34.0, 113.2], [33.5, 113.8],
+            [32.8, 113.5], [32.5, 112.8]
+        ], {
+            color: '#c0392b',
+            weight: 3,
+            fill: true,
+            fillColor: '#e74c3c',
+            fillOpacity: 0.3
+        }).bindPopup(`
+            <div class="popup-title">土地兼并严重区</div>
+            <div class="popup-data"><strong>核心区域：</strong>南阳盆地</div>
+            <div class="popup-data"><strong>兼并程度：</strong>"一户占地千亩"的地主占比达15%</div>
+            <div class="popup-data"><strong>兼并主体：</strong>军阀、官僚与地方豪绅</div>
+        `).addTo(map);
+
+        // 4. 饥荒爆发点图层（无白色方块）
+        const faminePoints = [
+            { coords: [34.6, 112.4], name: "洛阳", year: "1942" },
+            { coords: [34.0, 113.9], name: "许昌", year: "1942" },
+            { coords: [33.0, 112.5], name: "南阳", year: "1943" },
+            { coords: [33.6, 114.6], name: "周口", year: "1942" },
+            { coords: [32.9, 114.0], name: "驻马店", year: "1943" }
+        ];
+        faminePoints.forEach(point => {
+            const famineIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background:#e74c3c;color:white;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;margin:0;padding:0;">饥</div>`,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -11]
+            });
+            
+            L.marker(point.coords, { icon: famineIcon })
+              .bindPopup(`
+                <div class="popup-title">${point.name} ${point.year}年饥荒</div>
+                <div class="popup-data"><strong>成因：</strong>土地兼并导致粮食分配失衡</div>
+                <div class="popup-data"><strong>特点：</strong>与农村破产区高度重合</div>
+                <div class="popup-data"><strong>后果：</strong>大量人口死亡或流离失所</div>
+              `)
+              .addTo(map);
+        });
+
+        // 5. 铁路线图层（青色，与工业区蓝色区分）
+        const railwayLines = L.polyline([
+            [36.09, 114.35], [35.05, 114.45], [34.75, 113.65], 
+            [34.02, 113.96], [33.56, 114.02], [32.14, 114.08]
+        ], {
+            color: '#1abc9c',
+            weight: 4,
+            opacity: 0.8
+        }).bindPopup(`
+            <div class="popup-title">京汉铁路（河南段）</div>
+            <div class="popup-data"><strong>作用：</strong>近代工业依赖的主要运输网络</div>
+            <div class="popup-data"><strong>货物：</strong>主要运输工业原料和成品，而非农产品</div>
+            <div class="popup-data"><strong>对农业影响：</strong>未改善粮食运输，反而占用大量良田</div>
+        `).addTo(map);
+
+        // 6. 棉花种植区图层
+        const cottonAreas = L.polygon([
+            [36.0, 114.0], [35.8, 114.5], [35.2, 114.5], [35.0, 114.0], [35.2, 113.5]
+        ], {
+            color: '#27ae60',
+            weight: 2,
+            fill: true,
+            fillColor: '#2ecc71',
+            fillOpacity: 0.3,
+            dashArray: '5, 5'
+        }).bindPopup(`
+            <div class="popup-title">豫北棉花种植区</div>
+            <div class="popup-data"><strong>用途：</strong>主要供应郑州纺织厂等工业企业</div>
+            <div class="popup-data"><strong>面积：</strong>挤占大量传统粮田</div>
+            <div class="popup-data"><strong>收益分配：</strong>外资与买办获利，农民收益微薄</div>
+        `).addTo(map);
+
+        // 7. 农民迁徙路线图层（保留路线，已移除箭头图标）
+        const migrationRoutes = [
+            L.polyline([[33.0, 112.5], [34.6, 112.4]], { // 南阳到洛阳
+                color: '#95a5a6',
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '10, 5',
+                lineCap: 'round'
+            }),
+            L.polyline([[32.9, 114.0], [34.75, 113.65]], { // 驻马店到郑州
+                color: '#95a5a6',
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '10, 5',
+                lineCap: 'round'
+            }),
+            L.polyline([[33.2, 114.8], [34.79, 114.35]] , { // 信阳到开封
+                color: '#95a5a6',
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '10, 5',
+                lineCap: 'round'
+            })
+        ];
+        
+        // 添加迁徙路线到地图
+        migrationRoutes.forEach(route => {
+            route.bindPopup(`
+                <div class="popup-title">农民迁徙路线</div>
+                <div class="popup-data"><strong>方向：</strong>从农村破产区流向城市工业区</div>
+                <div class="popup-data"><strong>原因：</strong>失去土地，寻求生计</div>
+                <div class="popup-data"><strong>结果：</strong>多数成为城市苦力，生活贫困</div>
+            `).addTo(map);
+        });
+    </script>
+</body>
+</html>
+    
